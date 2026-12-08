@@ -35,7 +35,7 @@ LOAN_SERVICE_URL = os.getenv("LOAN_SERVICE_URL", "http://localhost:8002").rstrip
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 REGIONS = {"in", "us", "uk"}
 AUTH_PATHS = {"login", "register", "me", "logout"}
-COOKIE_NAME = "getyourloan_session"
+COOKIE_NAME = "clearpathlending_session"
 DIGILOCKER_STATE_COOKIE = "digilocker_oauth"
 DIGILOCKER_VERIFIED_COOKIE = "digilocker_verified"
 DIGILOCKER_DEMO_COOKIE = "digilocker_demo"

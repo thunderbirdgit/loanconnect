@@ -1,0 +1,186 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Single EC2 virtual machine for the LoanConnect learning/demo deployment.
+
+Parameters:
+  KeyName:
+    Type: AWS::EC2::KeyPair::KeyName
+    Description: Existing regional EC2 key pair imported from your local public SSH key.
+  SshCidr:
+    Type: String
+    Description: Your current public IPv4 address in CIDR form, for example 203.0.113.10/32.
+    AllowedPattern: ^([0-9]{1,3}\.){3}[0-9]{1,3}/32$
+    ConstraintDescription: Enter one IPv4 address followed by /32; do not allow SSH from 0.0.0.0/0.
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues:
+      - t3.micro
+      - t3.small
+    Description: Check account eligibility and current regional pricing before deployment.
+  RootVolumeSize:
+    Type: Number
+    Default: 16
+    MinValue: 16
+    MaxValue: 50
+    Description: Encrypted gp3 root volume in GiB. Storage charges apply.
+  UbuntuAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+    Description: Current Canonical Ubuntu Server 24.04 LTS AMD64 AMI in this region.
+
+Resources:
+  DemoVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: loanconnect-demo-vpc
+        - Key: Project
+          Value: LoanConnectDemo
+
+  DemoInternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: loanconnect-demo-igw
+        - Key: Project
+          Value: LoanConnectDemo
+
+  DemoInternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref DemoVpc
+      InternetGatewayId: !Ref DemoInternetGateway
+
+  DemoPublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref DemoVpc
+      CidrBlock: 10.42.1.0/24
+      AvailabilityZone:
+        Fn::Select:
+          - 0
+          - Fn::GetAZs: ""
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: loanconnect-demo-public
+        - Key: Project
+          Value: LoanConnectDemo
+
+  DemoRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref DemoVpc
+      Tags:
+        - Key: Name
+          Value: loanconnect-demo-public
+        - Key: Project
+          Value: LoanConnectDemo
+
+  DemoDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: DemoInternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref DemoRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref DemoInternetGateway
+
+  DemoSubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref DemoRouteTable
+      SubnetId: !Ref DemoPublicSubnet
+
+  DemoSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public web traffic and SSH from the operator's IP only.
+      VpcId: !Ref DemoVpc
+      SecurityGroupIngress:
+        - Description: SSH restricted to the configured operator IPv4 address.
+          IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref SshCidr
+        - Description: HTTP for Caddy certificate challenges and redirects.
+          IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - Description: HTTPS for the public demo.
+          IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+      SecurityGroupEgress:
+        - IpProtocol: -1
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: loanconnect-demo-sg
+        - Key: Project
+          Value: LoanConnectDemo
+
+  DemoInstance:
+    Type: AWS::EC2::Instance
+    DependsOn:
+      - DemoDefaultRoute
+      - DemoSubnetRouteTableAssociation
+    Properties:
+      ImageId: !Ref UbuntuAmi
+      InstanceType: !Ref InstanceType
+      KeyName: !Ref KeyName
+      SubnetId: !Ref DemoPublicSubnet
+      SecurityGroupIds:
+        - !Ref DemoSecurityGroup
+      CreditSpecification:
+        CpuCredits: standard
+      MetadataOptions:
+        HttpEndpoint: enabled
+        HttpTokens: required
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs:
+            DeleteOnTermination: true
+            Encrypted: true
+            VolumeSize: !Ref RootVolumeSize
+            VolumeType: gp3
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euxo pipefail
+          exec > >(tee -a /var/log/user-data.log /dev/console) 2>&1
+          apt-get update
+          apt-get install -y ca-certificates curl
+          install -m 0755 -d /etc/apt/keyrings
+          curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+          chmod a+r /etc/apt/keyrings/docker.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable' > /etc/apt/sources.list.d/docker.list
+          apt-get update
+          apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+          systemctl enable --now docker
+          usermod -aG docker ubuntu
+      Tags:
+        - Key: Name
+          Value: loanconnect-demo
+        - Key: Project
+          Value: LoanConnectDemo
+
+Outputs:
+  InstanceId:
+    Description: EC2 instance identifier.
+    Value: !Ref DemoInstance
+  PublicIPv4:
+    Description: Public IPv4 address to set in the No-IP hostname record.
+    Value: !GetAtt DemoInstance.PublicIp
+  PublicDnsName:
+    Description: AWS public DNS name for SSH access.
+    Value: !GetAtt DemoInstance.PublicDnsName
+  SecurityGroupId:
+    Description: Security group attached to the EC2 instance.
+    Value: !Ref DemoSecurityGroup

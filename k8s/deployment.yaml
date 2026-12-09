@@ -4,7 +4,7 @@ metadata:
   name: auth-service
   labels:
     app.kubernetes.io/name: auth-service
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   replicas: 2
   selector:
@@ -14,7 +14,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: auth-service
-        app.kubernetes.io/part-of: clearpathlending
+        app.kubernetes.io/part-of: loanconnect
     spec:
       securityContext:
         runAsNonRoot: true
@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: auth-service
-          image: ghcr.io/your-org/clearpathlending:latest
+          image: ghcr.io/your-org/loanconnect:latest
           imagePullPolicy: IfNotPresent
           command: ["uvicorn"]
           args: ["app.auth_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
@@ -34,12 +34,12 @@ spec:
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: JWT_SECRET
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: AUTH_DATABASE_URL
           resources:
             requests:
@@ -72,7 +72,7 @@ metadata:
   name: auth-service
   labels:
     app.kubernetes.io/name: auth-service
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   selector:
     app.kubernetes.io/name: auth-service
@@ -87,7 +87,7 @@ metadata:
   name: loan-service
   labels:
     app.kubernetes.io/name: loan-service
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   replicas: 2
   selector:
@@ -97,7 +97,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: loan-service
-        app.kubernetes.io/part-of: clearpathlending
+        app.kubernetes.io/part-of: loanconnect
     spec:
       securityContext:
         runAsNonRoot: true
@@ -106,7 +106,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: loan-service
-          image: ghcr.io/your-org/clearpathlending:latest
+          image: ghcr.io/your-org/loanconnect:latest
           imagePullPolicy: IfNotPresent
           command: ["uvicorn"]
           args: ["app.loan_service.main:app", "--host", "0.0.0.0", "--port", "8002"]
@@ -117,12 +117,12 @@ spec:
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: JWT_SECRET
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: LOAN_DATABASE_URL
           resources:
             requests:
@@ -155,7 +155,7 @@ metadata:
   name: loan-service
   labels:
     app.kubernetes.io/name: loan-service
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   selector:
     app.kubernetes.io/name: loan-service
@@ -170,7 +170,7 @@ metadata:
   name: gateway
   labels:
     app.kubernetes.io/name: gateway
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   replicas: 2
   selector:
@@ -180,7 +180,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: gateway
-        app.kubernetes.io/part-of: clearpathlending
+        app.kubernetes.io/part-of: loanconnect
     spec:
       securityContext:
         runAsNonRoot: true
@@ -189,7 +189,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gateway
-          image: ghcr.io/your-org/clearpathlending:latest
+          image: ghcr.io/your-org/loanconnect:latest
           imagePullPolicy: IfNotPresent
           command: ["uvicorn"]
           args: ["app.gateway.main:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -210,25 +210,25 @@ spec:
             - name: DIGILOCKER_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_CLIENT_ID
                   optional: true
             - name: DIGILOCKER_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_CLIENT_SECRET
                   optional: true
             - name: DIGILOCKER_REDIRECT_URI
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_REDIRECT_URI
                   optional: true
             - name: DIGILOCKER_STATE_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_STATE_SECRET
                   optional: true
           resources:
@@ -262,7 +262,7 @@ metadata:
   name: gateway
   labels:
     app.kubernetes.io/name: gateway
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   selector:
     app.kubernetes.io/name: gateway
@@ -274,17 +274,17 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: clearpathlending
+  name: loanconnect
   labels:
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - clearpathlending.example.com
-      secretName: clearpathlending-tls
+        - loanconnect.example.com
+      secretName: loanconnect-tls
   rules:
-    - host: clearpathlending.example.com
+    - host: loanconnect.example.com
       http:
         paths:
           - path: /

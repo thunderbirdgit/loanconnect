@@ -1,0 +1,55 @@
+name: loanconnect-aws
+
+services:
+  auth-db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env.aws}
+
+  loans-db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${LOAN_DB_PASSWORD:?Set LOAN_DB_PASSWORD in .env.aws}
+
+  auth-service:
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.aws}
+      DATABASE_URL: postgresql+psycopg://auth_user:${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env.aws}@auth-db:5432/auth_db
+
+  loan-service:
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env.aws}
+      DATABASE_URL: postgresql+psycopg://loans_user:${LOAN_DB_PASSWORD:?Set LOAN_DB_PASSWORD in .env.aws}@loans-db:5432/loans_db
+
+  gateway:
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      COOKIE_SECURE: "true"
+      DIGILOCKER_MODE: disabled
+      DIGILOCKER_CLIENT_ID: ""
+      DIGILOCKER_CLIENT_SECRET: ""
+      DIGILOCKER_REDIRECT_URI: ""
+      DIGILOCKER_STATE_SECRET: ""
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:?Set PUBLIC_HOSTNAME in .env.aws}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - gateway
+
+volumes:
+  caddy-data:
+  caddy-config:

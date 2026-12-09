@@ -81,7 +81,7 @@ services:
       loan-service:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "${GATEWAY_BIND_ADDRESS:-127.0.0.1}:8000:8000"
 
 volumes:
   auth-db-data:

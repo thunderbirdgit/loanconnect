@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: auth-db
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   selector:
     app: auth-db
@@ -15,7 +15,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: auth-db
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   serviceName: auth-db
   replicas: 1
@@ -41,7 +41,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: AUTH_DB_PASSWORD
           volumeMounts:
             - name: data
@@ -72,7 +72,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: loans-db
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   selector:
     app: loans-db
@@ -85,7 +85,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: loans-db
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   serviceName: loans-db
   replicas: 1
@@ -111,7 +111,7 @@ spec:
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: LOAN_DB_PASSWORD
           volumeMounts:
             - name: data
@@ -142,10 +142,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: auth-service
-  namespace: clearpathlending
+  namespace: loanconnect
   labels:
     app.kubernetes.io/name: auth-service
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   replicas: 1
   selector:
@@ -155,7 +155,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: auth-service
-        app.kubernetes.io/part-of: clearpathlending
+        app.kubernetes.io/part-of: loanconnect
     spec:
       securityContext:
         runAsNonRoot: true
@@ -173,11 +173,11 @@ spec:
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: AUTH_DB_PASSWORD
       containers:
         - name: auth-service
-          image: clearpathlending:dev
+          image: loanconnect:dev
           imagePullPolicy: Never
           command: ["uvicorn"]
           args: ["app.auth_service.main:app", "--host", "0.0.0.0", "--port", "8001"]
@@ -188,12 +188,12 @@ spec:
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: JWT_SECRET
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: AUTH_DATABASE_URL
           resources:
             requests:
@@ -224,7 +224,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: auth-service
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   selector:
     app.kubernetes.io/name: auth-service
@@ -237,10 +237,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: loan-service
-  namespace: clearpathlending
+  namespace: loanconnect
   labels:
     app.kubernetes.io/name: loan-service
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   replicas: 1
   selector:
@@ -250,7 +250,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: loan-service
-        app.kubernetes.io/part-of: clearpathlending
+        app.kubernetes.io/part-of: loanconnect
     spec:
       securityContext:
         runAsNonRoot: true
@@ -268,11 +268,11 @@ spec:
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: LOAN_DB_PASSWORD
       containers:
         - name: loan-service
-          image: clearpathlending:dev
+          image: loanconnect:dev
           imagePullPolicy: Never
           command: ["uvicorn"]
           args: ["app.loan_service.main:app", "--host", "0.0.0.0", "--port", "8002"]
@@ -283,12 +283,12 @@ spec:
             - name: JWT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: JWT_SECRET
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: LOAN_DATABASE_URL
           resources:
             requests:
@@ -319,7 +319,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: loan-service
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   selector:
     app.kubernetes.io/name: loan-service
@@ -332,10 +332,10 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: gateway
-  namespace: clearpathlending
+  namespace: loanconnect
   labels:
     app.kubernetes.io/name: gateway
-    app.kubernetes.io/part-of: clearpathlending
+    app.kubernetes.io/part-of: loanconnect
 spec:
   replicas: 1
   selector:
@@ -345,7 +345,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: gateway
-        app.kubernetes.io/part-of: clearpathlending
+        app.kubernetes.io/part-of: loanconnect
     spec:
       securityContext:
         runAsNonRoot: true
@@ -354,7 +354,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gateway
-          image: clearpathlending:dev
+          image: loanconnect:dev
           imagePullPolicy: Never
           command: ["uvicorn"]
           args: ["app.gateway.main:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -375,13 +375,13 @@ spec:
             - name: DIGILOCKER_CLIENT_ID
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_CLIENT_ID
                   optional: true
             - name: DIGILOCKER_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_CLIENT_SECRET
                   optional: true
             - name: DIGILOCKER_REDIRECT_URI
@@ -389,7 +389,7 @@ spec:
             - name: DIGILOCKER_STATE_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: clearpathlending-secrets
+                  name: loanconnect-secrets
                   key: DIGILOCKER_STATE_SECRET
                   optional: true
           resources:
@@ -421,7 +421,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: gateway
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   type: NodePort
   selector:
@@ -436,7 +436,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: gateway-blue-preview
-  namespace: clearpathlending
+  namespace: loanconnect
 spec:
   selector:
     app.kubernetes.io/name: gateway

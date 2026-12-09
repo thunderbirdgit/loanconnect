@@ -1,4 +1,6 @@
 .env
+.env.aws
+*.pem
 .venv/
 __pycache__/
 *.py[cod]

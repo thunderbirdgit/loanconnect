@@ -17,8 +17,8 @@ DEFAULT_EAADHAAR_URL = "https://dev-meripehchaan.dl6.in/public/oauth2/3/xml/eaad
 MOCK_AUTHORIZE_PATH = "/api/mock/digilocker/authorize"
 MOCK_TOKEN_PATH = "/api/mock/digilocker/token"
 MOCK_EAADHAAR_PATH = "/api/mock/digilocker/eaadhaar"
-MOCK_CLIENT_ID = "clearpath-local-mock"
-MOCK_CLIENT_SECRET = "clearpath-local-only"
+MOCK_CLIENT_ID = "loanconnect-local-mock"
+MOCK_CLIENT_SECRET = "loanconnect-local-only"
 
 
 class DigiLockerConfigurationError(ValueError):

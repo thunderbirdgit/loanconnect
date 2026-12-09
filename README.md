@@ -1,14 +1,14 @@
-# ClearPath Lending
+# LoanConnect
 
-ClearPath Lending is a regional loan-request website built with Python, FastAPI,
+LoanConnect is a regional loan-request website built with Python, FastAPI,
 PostgreSQL, and Kubernetes. It separates the web gateway, authentication, and
 loan requests into services. The amount is a user-entered request only; the
 application does not make lending or approval decisions.
 
-The website and deployment identifiers use the ClearPath Lending brand.
+The website and deployment identifiers use the LoanConnect brand.
 Existing Kubernetes resources are not renamed automatically; applying the
 updated manifests creates newly named resources and may provision separate
-database storage. Migrate or back up existing data before switching. ClearPath
+database storage. Migrate or back up existing data before switching. LoanConnect
 Lending is a proposed brand name; confirm trademark and domain availability
 before a public launch.
 
@@ -27,19 +27,19 @@ form, and submission confirmation.
 
 ### Home page
 
-![ClearPath Lending home page with regional family photos](docs/screenshots/home-page.png)
+![LoanConnect home page with regional family photos](docs/screenshots/home-page.png)
 
 ### Landing page
 
-![ClearPath Lending UK landing page](docs/screenshots/landing-page.png)
+![LoanConnect UK landing page](docs/screenshots/landing-page.png)
 
 ### Loan details
 
-![ClearPath Lending loan details form](docs/screenshots/loan-details-page.png)
+![LoanConnect loan details form](docs/screenshots/loan-details-page.png)
 
 ### Loan success
 
-![ClearPath Lending loan submission success page](docs/screenshots/loan-success-page.png)
+![LoanConnect loan submission success page](docs/screenshots/loan-success-page.png)
 
 ## Family photo credits and licenses
 
@@ -55,7 +55,7 @@ bundled, optimized photos from Pexels:
 All three photos are covered by the [Pexels License](https://www.pexels.com/license/),
 which permits free use and does not require attribution. Credits are included
 here for transparency. The photos are illustrative only; their subjects and
-photographers do not endorse ClearPath Lending.
+photographers do not endorse LoanConnect.
 
 ## Architecture
 
@@ -191,12 +191,12 @@ Then restart the gateway:
 
 ```sh
 DIGILOCKER_STATE_SECRET="$(openssl rand -hex 32)"
-kubectl -n clearpathlending patch secret clearpathlending-secrets --type=merge \
+kubectl -n loanconnect patch secret loanconnect-secrets --type=merge \
   -p "{\"stringData\":{\"DIGILOCKER_STATE_SECRET\":\"$DIGILOCKER_STATE_SECRET\"}}"
 unset DIGILOCKER_STATE_SECRET
-kubectl rollout restart deployment/gateway-green -n clearpathlending
-kubectl rollout status deployment/gateway-green -n clearpathlending
-kubectl port-forward -n clearpathlending service/gateway 18000:80
+kubectl rollout restart deployment/gateway-green -n loanconnect
+kubectl rollout status deployment/gateway-green -n loanconnect
+kubectl port-forward -n loanconnect service/gateway 18000:80
 ```
 
 For Docker Compose, copy `.env.example` to `.env`, set
@@ -243,7 +243,7 @@ python -m unittest discover -s tests -v
 Build the application image:
 
 ```sh
-docker build -t clearpathlending:dev .
+docker build -t loanconnect:dev .
 ```
 
 The same image is used by all three FastAPI services; Kubernetes and Compose
@@ -280,6 +280,229 @@ the local Compose database data as well:
 docker compose down --volumes
 ```
 
+## AWS demo with Docker Compose
+
+For a low-cost learning deployment, the AWS Compose overlay runs the gateway,
+auth service, loan service, and both PostgreSQL databases on one EC2 instance.
+Caddy is the only service exposed to the internet; it obtains and renews an
+HTTPS certificate for your hostname. The gateway's direct host port is bound
+to loopback, and the databases and internal APIs are not published to the host.
+DigiLocker is disabled, and the gateway uses secure cookies.
+
+This is a single-instance demo, not a production architecture. All containers
+share one VM and its storage; there is no high availability or automatic
+database backup. Use synthetic data only. A 1-GiB instance may be memory
+constrained with five application/database containers, so check memory and
+rollout health; a larger instance can exceed a $10 monthly budget.
+
+The [CloudFormation template](infra/aws/loanconnect-demo.yaml) provisions one EC2
+instance, a public subnet and route, and a security group. It allows web traffic
+on ports `80`/`443` from the internet, SSH only from the IPv4 CIDR you provide,
+and does not open database or app ports. Instance user data installs Docker
+Engine and the Compose plugin. The template creates no NAT Gateway, load
+balancer, managed database, Elastic IP, or IAM user.
+
+### 1. Check your desktop AWS CLI access
+
+Install AWS CLI v2 using the
+[official installation instructions](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+Configure it locally using an approved AWS authentication method; do not put
+credentials in the repository or send them in chat. Check that the CLI is
+authenticated to the intended account:
+
+```sh
+aws sts get-caller-identity --region ap-southeast-2
+```
+
+In Billing, confirm your credits and expiry. Your monthly budget sends alerts
+but does not stop resources or guarantee a hard spending cap. The
+[AWS Free Tier page](https://aws.amazon.com/free/) describes current offers;
+check the account's own Free Tier and credit details. EC2 compute, its public
+IPv4 address, EBS storage, and internet traffic can consume credits or incur
+charges. Review the current [VPC pricing](https://aws.amazon.com/vpc/pricing/)
+and use the AWS Pricing Calculator before deployment. The template defaults to
+`t3.micro` and a 16-GiB encrypted disk; the micro instance may be memory-limited
+for this five-container demo.
+
+### 2. Create and register an SSH key from your Mac
+
+The private key stays on your Mac; AWS receives only its public key. Create a
+key pair locally and set restrictive permissions:
+
+```sh
+mkdir -p "$HOME/.ssh"
+ssh-keygen -t ed25519 -f "$HOME/.ssh/loanconnect-demo-sydney" \
+  -C loanconnect-demo-sydney
+chmod 400 "$HOME/.ssh/loanconnect-demo-sydney"
+```
+
+`ssh-keygen` prompts for an optional passphrase. Import only the `.pub` file
+into the Sydney region:
+
+```sh
+aws ec2 import-key-pair \
+  --region ap-southeast-2 \
+  --key-name loanconnect-demo-sydney \
+  --public-key-material "fileb://$HOME/.ssh/loanconnect-demo-sydney.pub"
+```
+
+If that key name already exists in `ap-southeast-2`, keep using it and skip the
+import. Never commit or upload the private key file.
+
+### 3. Validate and provision with CloudFormation
+
+Find your current public IPv4 address:
+
+```sh
+curl -4 -fsS https://checkip.amazonaws.com
+```
+
+Use the returned address followed by `/32` for `SshCidr`. Validate the
+CloudFormation template first; this does not create resources:
+
+```sh
+aws cloudformation validate-template \
+  --template-body file://infra/aws/loanconnect-demo.yaml \
+  --region ap-southeast-2
+```
+
+Review the instance and storage estimate before running the deploy command:
+**deploy creates billable AWS resources.** Replace `YOUR.IP.ADDRESS/32` with
+your own IPv4 CIDR:
+
+```sh
+aws cloudformation deploy \
+  --template-file infra/aws/loanconnect-demo.yaml \
+  --stack-name loanconnect-demo \
+  --region ap-southeast-2 \
+  --parameter-overrides \
+    KeyName=loanconnect-demo-sydney \
+    SshCidr=YOUR.IP.ADDRESS/32 \
+    InstanceType=t3.micro \
+    RootVolumeSize=16 \
+  --tags Project=LoanConnectDemo
+```
+
+Do not open SSH to `0.0.0.0/0`. If the template fails, inspect the stack events
+and billing before retrying. When the stack completes, retrieve the instance
+address:
+
+```sh
+aws cloudformation describe-stacks \
+  --stack-name loanconnect-demo \
+  --region ap-southeast-2 \
+  --query 'Stacks[0].Outputs' \
+  --output table
+```
+
+The public IPv4 address is an AWS-assigned address and can change after the
+instance is stopped and started. In the No-IP control panel, update
+`loanconnect.viewdns.net` to that public IPv4 address. The free No-IP hostname
+requires periodic confirmation; check No-IP's current terms.
+
+### 4. Copy the app from your desktop and start it
+
+Copy the `app` directory and the runtime files from the repository root to a
+directory such as `~/loanconnect` on the instance, using the key and
+`PublicDnsName` output above. Set `EC2_HOST` on your Mac to that output value:
+
+```sh
+EC2_HOST="$(aws cloudformation describe-stacks \
+  --stack-name loanconnect-demo \
+  --region ap-southeast-2 \
+  --query 'Stacks[0].Outputs[?OutputKey==`PublicDnsName`].OutputValue | [0]' \
+  --output text)"
+printf 'EC2 host: %s\n' "$EC2_HOST"
+```
+
+Then copy the app files:
+
+```sh
+ssh -i "$HOME/.ssh/loanconnect-demo-sydney" "ubuntu@$EC2_HOST" \
+  'mkdir -p ~/loanconnect'
+scp -i "$HOME/.ssh/loanconnect-demo-sydney" -r \
+  app Dockerfile requirements.txt docker-compose.yml \
+  docker-compose.aws.yml Caddyfile \
+  "ubuntu@$EC2_HOST:~/loanconnect/"
+```
+
+Create local secrets and copy the environment file separately:
+
+```sh
+cp .env.aws.example .env.aws
+chmod 600 .env.aws
+openssl rand -hex 32
+```
+
+Generate three distinct random values and enter them in `.env.aws` as
+`JWT_SECRET`, `AUTH_DB_PASSWORD`, and `LOAN_DB_PASSWORD`. The template sets
+`PUBLIC_HOSTNAME=loanconnect.viewdns.net`. Keep `.env.aws` private; it is
+excluded from Git. Copy it to the instance:
+
+```sh
+scp -i "$HOME/.ssh/loanconnect-demo-sydney" .env.aws \
+  "ubuntu@$EC2_HOST:~/loanconnect/.env.aws"
+```
+
+Wait for the instance bootstrap to finish, then start the app over SSH:
+
+```sh
+ssh -i "$HOME/.ssh/loanconnect-demo-sydney" "ubuntu@$EC2_HOST"
+```
+
+On the instance:
+
+```sh
+cloud-init status --wait
+cd ~/loanconnect
+chmod 600 .env.aws
+docker compose --env-file .env.aws \
+  -f docker-compose.yml -f docker-compose.aws.yml config --quiet
+docker compose --env-file .env.aws \
+  -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+docker compose --env-file .env.aws \
+  -f docker-compose.yml -f docker-compose.aws.yml ps
+```
+
+Once No-IP DNS resolves to the EC2 public IPv4 address and ports `80`/`443` are
+reachable, Caddy will request an HTTPS certificate. Test
+`https://loanconnect.viewdns.net/health/ready` and
+`https://loanconnect.viewdns.net/us`. Certificate issuance needs correct public
+DNS and inbound access to ports 80 and 443. View logs with:
+
+```sh
+docker compose --env-file .env.aws \
+  -f docker-compose.yml -f docker-compose.aws.yml logs -f caddy gateway
+```
+
+### 5. Remove the demo stack when finished
+
+Deleting the CloudFormation stack deletes the EC2 instance and its root disk,
+including the demo databases. Back up anything you intentionally need first;
+use only fictitious test accounts and loan details.
+
+```sh
+aws cloudformation delete-stack \
+  --stack-name loanconnect-demo \
+  --region ap-southeast-2
+aws cloudformation wait stack-delete-complete \
+  --stack-name loanconnect-demo \
+  --region ap-southeast-2
+```
+
+The imported EC2 key pair is separate from the stack and can be removed
+separately when no longer needed. Review AWS Billing after cleanup.
+
+This Compose deployment is a useful first step before trying self-managed K3s
+or Amazon ECS. K3s avoids a managed control-plane fee, but still needs a VM and
+uses some of its resources. ECS orchestration has no additional charge, but
+its EC2 or Fargate compute still costs money. Managed Amazon EKS is another
+option, but it has a separate per-cluster charge before worker nodes and other
+resources; see [EKS pricing](https://aws.amazon.com/eks/pricing/) before
+creating a cluster. For a later GitHub Actions deployment, prefer short-lived
+AWS access through GitHub OIDC and an IAM role rather than storing long-lived
+AWS access keys in GitHub secrets.
+
 ## Deploy to local Minikube
 
 The Minikube manifests build no images by themselves. Build the image into
@@ -288,15 +511,15 @@ Minikube, create the namespace and secret, then apply the blue stack:
 ```sh
 minikube status
 kubectl config use-context minikube
-minikube image build -t clearpathlending:dev .
+minikube image build -t loanconnect:dev .
 
-kubectl create namespace clearpathlending --dry-run=client -o yaml | kubectl apply -f -
+kubectl create namespace loanconnect --dry-run=client -o yaml | kubectl apply -f -
 
 JWT_SECRET="$(openssl rand -hex 32)"
 AUTH_DB_PASSWORD="$(openssl rand -hex 16)"
 LOAN_DB_PASSWORD="$(openssl rand -hex 16)"
 DIGILOCKER_STATE_SECRET="$(openssl rand -hex 32)"
-kubectl -n clearpathlending create secret generic clearpathlending-secrets \
+kubectl -n loanconnect create secret generic loanconnect-secrets \
   --from-literal="JWT_SECRET=$JWT_SECRET" \
   --from-literal="AUTH_DB_PASSWORD=$AUTH_DB_PASSWORD" \
   --from-literal="LOAN_DB_PASSWORD=$LOAN_DB_PASSWORD" \
@@ -307,7 +530,7 @@ kubectl -n clearpathlending create secret generic clearpathlending-secrets \
 unset JWT_SECRET AUTH_DB_PASSWORD LOAN_DB_PASSWORD DIGILOCKER_STATE_SECRET
 
 kubectl apply -f k8s/minikube.yaml
-kubectl get pods -n clearpathlending --watch
+kubectl get pods -n loanconnect --watch
 ```
 
 Wait until all five pods (gateway, auth service, loan service, and two database
@@ -315,7 +538,7 @@ pods) are ready. To access the app, run this in a separate terminal and keep it
 running:
 
 ```sh
-minikube service gateway -n clearpathlending --url
+minikube service gateway -n loanconnect --url
 ```
 
 Open the URL printed by Minikube. On macOS with the Docker driver, the command
@@ -326,11 +549,11 @@ work with every driver.
 Check rollout, health, traffic, and logs:
 
 ```sh
-kubectl get pods -n clearpathlending
-kubectl get deployments,services -n clearpathlending
-kubectl get endpointslices -n clearpathlending \
+kubectl get pods -n loanconnect
+kubectl get deployments,services -n loanconnect
+kubectl get endpointslices -n loanconnect \
   -l kubernetes.io/service-name=gateway
-kubectl logs -n clearpathlending deployment/loan-service
+kubectl logs -n loanconnect deployment/loan-service
 ```
 
 The database StatefulSets use 1 Gi persistent volume claims for local
@@ -338,7 +561,7 @@ development. Deleting the namespace also deletes its app resources and may
 delete those claims; back up any data you need before teardown:
 
 ```sh
-kubectl delete namespace clearpathlending
+kubectl delete namespace loanconnect
 ```
 
 ## Blue-green deployment on Minikube
@@ -355,17 +578,17 @@ With blue already running, build the candidate image and apply the green
 manifest:
 
 ```sh
-minikube image build -t clearpathlending:green .
+minikube image build -t loanconnect:green .
 kubectl apply -f k8s/minikube-green.yaml
-kubectl rollout status deployment/auth-service-green -n clearpathlending
-kubectl rollout status deployment/loan-service-green -n clearpathlending
-kubectl rollout status deployment/gateway-green -n clearpathlending
+kubectl rollout status deployment/auth-service-green -n loanconnect
+kubectl rollout status deployment/loan-service-green -n loanconnect
+kubectl rollout status deployment/gateway-green -n loanconnect
 ```
 
 Preview green separately before promotion. In a separate terminal:
 
 ```sh
-kubectl port-forward -n clearpathlending \
+kubectl port-forward -n loanconnect \
   service/gateway-green-preview 8001:80
 ```
 
@@ -378,9 +601,9 @@ Switch the stable Service selector only after the green rollout and preview
 succeed:
 
 ```sh
-kubectl patch service gateway -n clearpathlending --type=json \
+kubectl patch service gateway -n loanconnect --type=json \
   -p='[{"op":"replace","path":"/spec/selector","value":{"app.kubernetes.io/name":"gateway-green"}}]'
-kubectl get endpointslices -n clearpathlending \
+kubectl get endpointslices -n loanconnect \
   -l kubernetes.io/service-name=gateway
 ```
 
@@ -399,7 +622,7 @@ If blue is still deployed and green has a problem, point the stable Service
 back to blue:
 
 ```sh
-kubectl patch service gateway -n clearpathlending --type=json \
+kubectl patch service gateway -n loanconnect --type=json \
   -p='[{"op":"replace","path":"/spec/selector","value":{"app.kubernetes.io/name":"gateway"}}]'
 ```
 
@@ -409,14 +632,14 @@ only its app workloads and services; do **not** delete the stable `gateway`
 Service or either database:
 
 ```sh
-kubectl delete deployment auth-service gateway loan-service -n clearpathlending
-kubectl delete service auth-service loan-service gateway-blue-preview -n clearpathlending
+kubectl delete deployment auth-service gateway loan-service -n loanconnect
+kubectl delete service auth-service loan-service gateway-blue-preview -n loanconnect
 ```
 
 Once a color is deleted, switching the selector back to it is not a rollback:
 that color has no pods or services. Recreate and validate the old color before
 attempting to switch traffic back. The checked-in manifests use fixed local
-image tags (`clearpathlending:dev` and `clearpathlending:green`); use a unique
+image tags (`loanconnect:dev` and `loanconnect:green`); use a unique
 image tag for each release and update the inactive color's deployments before
 promotion.
 Keep the stable Service selector on the currently active color while preparing
@@ -437,21 +660,21 @@ pipeline.
 Build and push the same app image used by each service:
 
 ```sh
-docker build -t <registry>/<namespace>/clearpathlending:<version> .
-docker push <registry>/<namespace>/clearpathlending:<version>
+docker build -t <registry>/<namespace>/loanconnect:<version> .
+docker push <registry>/<namespace>/loanconnect:<version>
 ```
 
-Replace the sample image (`ghcr.io/your-org/clearpathlending:latest`) in
+Replace the sample image (`ghcr.io/your-org/loanconnect:latest`) in
 `k8s/deployment.yaml` with the pushed image. Create the namespace and provide
 the secret keys expected by the manifest:
 
 ```sh
-kubectl create namespace clearpathlending
-kubectl -n clearpathlending create secret generic clearpathlending-secrets \
+kubectl create namespace loanconnect
+kubectl -n loanconnect create secret generic loanconnect-secrets \
   --from-literal='JWT_SECRET=<random-secret-at-least-32-characters>' \
   --from-literal='AUTH_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<auth-db>?sslmode=require' \
   --from-literal='LOAN_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<loan-db>?sslmode=require'
-kubectl apply -n clearpathlending -f k8s/deployment.yaml
+kubectl apply -n loanconnect -f k8s/deployment.yaml
 ```
 
 Replace the example Ingress hostname and provision the referenced TLS secret

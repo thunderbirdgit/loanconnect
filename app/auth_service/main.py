@@ -44,7 +44,7 @@ async def lifespan(_: FastAPI):
     engine.dispose()
 
 
-app = FastAPI(title="ClearPath Lending Authentication Service", lifespan=lifespan)
+app = FastAPI(title="LoanConnect Authentication Service", lifespan=lifespan)
 
 
 class Credentials(BaseModel):

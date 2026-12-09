@@ -141,7 +141,7 @@ function homeView() {
           </div>
         </div>
         <div class="floating-note note-top"><span class="note-icon">✳</span><span>Made for real life<br><strong>and what's next</strong></span></div>
-        <div class="floating-note note-bottom"><span class="mini-avatar">C</span><span>One clear step<br><strong>at your pace</strong></span></div>
+        <div class="floating-note note-bottom">        <span class="mini-avatar">L</span><span>One clear step<br><strong>at your pace</strong></span></div>
         <span class="visual-spark spark-one">✳</span><span class="visual-spark spark-two">✦</span>
       </div>
     </section>
@@ -261,7 +261,7 @@ function applicationView(email) {
           ${regionCode === "in" ? `
           <div class="digilocker-verification">
             <p class="field-hint"><strong id="digilocker-title">Optional e-Aadhaar verification</strong><br><span id="digilocker-description">Verify with DigiLocker before filling in the form. Your form details are not saved while you leave this page.</span></p>
-            <label class="consent-label"><input id="digilocker-consent" type="checkbox"><span id="digilocker-consent-label">I consent to DigiLocker sharing my e-Aadhaar with ClearPath for identity verification.</span></label>
+            <label class="consent-label"><input id="digilocker-consent" type="checkbox"><span id="digilocker-consent-label">I consent to DigiLocker sharing my e-Aadhaar with LoanConnect for identity verification.</span></label>
             <button class="button button-outline button-small" id="digilocker-start" type="button" disabled><span id="digilocker-button-label">Verify with DigiLocker</span> <span aria-hidden="true">↗</span></button>
             <p class="field-hint" id="digilocker-status" role="status" aria-live="polite"></p>
           </div>` : ""}

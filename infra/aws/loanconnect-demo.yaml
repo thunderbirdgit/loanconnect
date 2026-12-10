@@ -99,7 +99,7 @@ Resources:
   DemoSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Public web traffic and SSH from the operator's IP only.
+      GroupDescription: Public web traffic and SSH from the operator IP only.
       VpcId: !Ref DemoVpc
       SecurityGroupIngress:
         - Description: SSH restricted to the configured operator IPv4 address.
@@ -139,7 +139,7 @@ Resources:
       SecurityGroupIds:
         - !Ref DemoSecurityGroup
       CreditSpecification:
-        CpuCredits: standard
+        CPUCredits: standard
       MetadataOptions:
         HttpEndpoint: enabled
         HttpTokens: required

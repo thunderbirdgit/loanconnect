@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: loanconnect
+  labels:
+    app.kubernetes.io/part-of: loanconnect
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - loanconnect.example.com
+      secretName: loanconnect-tls
+  rules:
+    - host: loanconnect.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 80

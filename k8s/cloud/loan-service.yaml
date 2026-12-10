@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: loan-service
+  labels:
+    app.kubernetes.io/name: loan-service
+    app.kubernetes.io/part-of: loanconnect
+spec:
+  selector:
+    app.kubernetes.io/name: loan-service
+  ports:
+    - name: http
+      port: 8002
+      targetPort: http

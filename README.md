@@ -27,12 +27,9 @@ shows the current LoanConnect branding.
 
 </details>
 
-<details>
-<summary>Live AWS deployment — https://loanconnect.viewdns.net</summary>
+### Live AWS deployment — [loanconnect.viewdns.net](https://loanconnect.viewdns.net/)
 
 ![Live LoanConnect site](docs/screenshots/aws-live-site.png)
-
-</details>
 
 ## Photo credits
 
@@ -50,7 +47,7 @@ flowchart LR
     DigiLocker[API Setu / DigiLocker sandbox]
 
     subgraph Cluster[Kubernetes cluster]
-        Stable[Stable gateway Service<br/>port 80 / NodePort 30080]
+        Stable[Stable gateway Service<br/>port 80 / auto-assigned NodePort]
         Preview[Green preview Service]
         BlueGW[Blue gateway]
         GreenGW[Green gateway]
@@ -386,7 +383,8 @@ manifest, which selects blue traffic.
 
 ## Deploy to a cloud Kubernetes cluster
 
-`k8s/deployment.yaml` is a single-color example. It requires two managed
+Cloud manifests are split by service and resource under `k8s/cloud/`, with
+`kustomization.yaml` as the apply entry point. They require two managed
 PostgreSQL databases, Kubernetes Secrets, an Ingress controller, and TLS.
 
 Build and push the same app image used by each service:
@@ -396,8 +394,8 @@ docker build -t <registry>/<namespace>/loanconnect:<version> .
 docker push <registry>/<namespace>/loanconnect:<version>
 ```
 
-Replace the sample image and Ingress hostname. Create the namespace and
-provide the secret keys expected by the manifest:
+Set the image in each `*-deployment.yaml` and the hostname in `ingress.yaml`.
+Create the namespace and provide the secret keys expected by the manifests:
 
 ```sh
 kubectl create namespace loanconnect
@@ -405,7 +403,7 @@ kubectl -n loanconnect create secret generic loanconnect-secrets \
   --from-literal='JWT_SECRET=<random-secret-at-least-32-characters>' \
   --from-literal='AUTH_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<auth-db>?sslmode=require' \
   --from-literal='LOAN_DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<loan-db>?sslmode=require'
-kubectl apply -n loanconnect -f k8s/deployment.yaml
+kubectl apply -k k8s/cloud
 ```
 
 Before public launch, add backups, monitoring, rate limits, account

@@ -20,26 +20,13 @@ before a public launch.
 | `/us` | United States | USD | +1 | 10,000 USD |
 | `/uk` | United Kingdom | GBP | +44 | 10,000 GBP |
 
-## Website screenshots
+## Live AWS demo
 
-These screenshots show the home page, United Kingdom landing page, loan request
-form, and submission confirmation.
+The public demo is served over HTTPS at
+[loanconnect.viewdns.net](https://loanconnect.viewdns.net/). This screenshot
+was captured after deployment:
 
-### Home page
-
-![LoanConnect home page with regional family photos](docs/screenshots/home-page.png)
-
-### Landing page
-
-![LoanConnect UK landing page](docs/screenshots/landing-page.png)
-
-### Loan details
-
-![LoanConnect loan details form](docs/screenshots/loan-details-page.png)
-
-### Loan success
-
-![LoanConnect loan submission success page](docs/screenshots/loan-success-page.png)
+![LoanConnect running at its public AWS hostname](docs/screenshots/aws-live-site.png)
 
 ## Family photo credits and licenses
 
@@ -302,17 +289,26 @@ and does not open database or app ports. Instance user data installs Docker
 Engine and the Compose plugin. The template creates no NAT Gateway, load
 balancer, managed database, Elastic IP, or IAM user.
 
-### 1. Check your desktop AWS CLI access
+### 1. Check AWS CLI account and region
 
 Install AWS CLI v2 using the
 [official installation instructions](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
-Configure it locally using an approved AWS authentication method; do not put
-credentials in the repository or send them in chat. Check that the CLI is
-authenticated to the intended account:
+Authenticate with an approved AWS method; CloudShell is also an option if
+available. Before creating resources, check the AWS account used by the CLI and
+compare it privately with the account shown in the console. The account ID is
+not a secret, but do not post it publicly. Do not put AWS credentials in the
+repository or in the application:
 
 ```sh
-aws sts get-caller-identity --region ap-southeast-2
+aws sts get-caller-identity \
+  --region ap-southeast-2 \
+  --query Account \
+  --output text
 ```
+
+If using a named CLI profile, include `--profile PROFILE_NAME` consistently
+with AWS commands. Do not deploy while the CLI is authenticated to a different
+account than the one you intend to use.
 
 In Billing, confirm your credits and expiry. Your monthly budget sends alerts
 but does not stop resources or guarantee a hard spending cap. The
@@ -351,14 +347,9 @@ import. Never commit or upload the private key file.
 
 ### 3. Validate and provision with CloudFormation
 
-Find your current public IPv4 address:
-
-```sh
-curl -4 -fsS https://checkip.amazonaws.com
-```
-
-Use the returned address followed by `/32` for `SshCidr`. Validate the
-CloudFormation template first; this does not create resources:
+The deploy command below detects your current public IPv4 and restricts SSH to
+that address as a `/32` CIDR. Validate the CloudFormation template first; this
+does not create resources:
 
 ```sh
 aws cloudformation validate-template \
@@ -366,18 +357,21 @@ aws cloudformation validate-template \
   --region ap-southeast-2
 ```
 
-Review the instance and storage estimate before running the deploy command:
-**deploy creates billable AWS resources.** Replace `YOUR.IP.ADDRESS/32` with
-your own IPv4 CIDR:
+Review the instance and storage estimate before deploying. **The deploy command
+creates billable AWS resources.** Run it from the repository root; the command
+calculates the current `SSH_CIDR` before deployment:
 
 ```sh
+SSH_CIDR="$(curl -4 -fsS https://checkip.amazonaws.com | tr -d '\n')/32"
+printf 'SSH restricted to: %s\n' "$SSH_CIDR"
+
 aws cloudformation deploy \
   --template-file infra/aws/loanconnect-demo.yaml \
   --stack-name loanconnect-demo \
   --region ap-southeast-2 \
   --parameter-overrides \
     KeyName=loanconnect-demo-sydney \
-    SshCidr=YOUR.IP.ADDRESS/32 \
+    SshCidr="$SSH_CIDR" \
     InstanceType=t3.micro \
     RootVolumeSize=16 \
   --tags Project=LoanConnectDemo
@@ -385,7 +379,7 @@ aws cloudformation deploy \
 
 Do not open SSH to `0.0.0.0/0`. If the template fails, inspect the stack events
 and billing before retrying. When the stack completes, retrieve the instance
-address:
+outputs, including its public IPv4 and AWS public DNS name:
 
 ```sh
 aws cloudformation describe-stacks \
@@ -395,12 +389,20 @@ aws cloudformation describe-stacks \
   --output table
 ```
 
-The public IPv4 address is an AWS-assigned address and can change after the
-instance is stopped and started. In the No-IP control panel, update
-`loanconnect.viewdns.net` to that public IPv4 address. The free No-IP hostname
-requires periodic confirmation; check No-IP's current terms.
+In your DNS provider's control panel, point the `loanconnect.viewdns.net` A
+record at the stack's `PublicIPv4` output. Check DNS resolution:
 
-### 4. Copy the app from your desktop and start it
+```sh
+dig +short loanconnect.viewdns.net
+```
+
+Wait until it returns the EC2 public IPv4 address. DNS caches may briefly return
+the previous address after a change. The AWS-assigned public IPv4 can change
+after stopping and starting the instance; update the A record if it does. The
+free No-IP hostname requires periodic confirmation; check No-IP's current
+terms.
+
+### 4. Copy the app from your Mac and start it
 
 Copy the `app` directory and the runtime files from the repository root to a
 directory such as `~/loanconnect` on the instance, using the key and
@@ -415,7 +417,17 @@ EC2_HOST="$(aws cloudformation describe-stacks \
 printf 'EC2 host: %s\n' "$EC2_HOST"
 ```
 
-Then copy the app files:
+After DNS points to the EC2 address, verify SSH and wait for the instance's
+Docker installation to finish:
+
+```sh
+ssh -i "$HOME/.ssh/loanconnect-demo-sydney" \
+  -o StrictHostKeyChecking=accept-new \
+  "ubuntu@$EC2_HOST" \
+  'cloud-init status --wait'
+```
+
+Then copy the app files from the repository root:
 
 ```sh
 ssh -i "$HOME/.ssh/loanconnect-demo-sydney" "ubuntu@$EC2_HOST" \
@@ -426,49 +438,71 @@ scp -i "$HOME/.ssh/loanconnect-demo-sydney" -r \
   "ubuntu@$EC2_HOST:~/loanconnect/"
 ```
 
-Create local secrets and copy the environment file separately:
+Create a local environment file from the example. If `.env.aws` already exists,
+edit that file instead of overwriting it:
 
 ```sh
-cp .env.aws.example .env.aws
+if [ ! -e .env.aws ]; then cp .env.aws.example .env.aws; fi
 chmod 600 .env.aws
 openssl rand -hex 32
 ```
 
-Generate three distinct random values and enter them in `.env.aws` as
-`JWT_SECRET`, `AUTH_DB_PASSWORD`, and `LOAN_DB_PASSWORD`. The template sets
-`PUBLIC_HOSTNAME=loanconnect.viewdns.net`. Keep `.env.aws` private; it is
-excluded from Git. Copy it to the instance:
+Run `openssl rand -hex 32` three times and enter the three distinct results in
+`.env.aws` as `JWT_SECRET`, `AUTH_DB_PASSWORD`, and `LOAN_DB_PASSWORD`. Keep
+the values private. The example sets `PUBLIC_HOSTNAME=loanconnect.viewdns.net`
+and binds the gateway host port to loopback. The `.env.aws` file is excluded
+from Git and should have mode `600`. Validate the Compose configuration locally:
+
+```sh
+docker compose --env-file .env.aws \
+  -f docker-compose.yml -f docker-compose.aws.yml config --quiet
+```
+
+Copy the environment file separately; do not put secrets in the source files:
 
 ```sh
 scp -i "$HOME/.ssh/loanconnect-demo-sydney" .env.aws \
   "ubuntu@$EC2_HOST:~/loanconnect/.env.aws"
 ```
 
-Wait for the instance bootstrap to finish, then start the app over SSH:
+On the instance, restrict the environment file permissions and validate the
+Compose configuration before starting the services:
+
+```sh
+ssh -i "$HOME/.ssh/loanconnect-demo-sydney" "ubuntu@$EC2_HOST" \
+  'chmod 600 ~/loanconnect/.env.aws &&
+   cd ~/loanconnect &&
+   docker compose --env-file .env.aws \
+     -f docker-compose.yml -f docker-compose.aws.yml config --quiet'
+```
+
+Start the application over SSH:
 
 ```sh
 ssh -i "$HOME/.ssh/loanconnect-demo-sydney" "ubuntu@$EC2_HOST"
 ```
 
-On the instance:
+On the EC2 instance:
 
 ```sh
-cloud-init status --wait
 cd ~/loanconnect
-chmod 600 .env.aws
-docker compose --env-file .env.aws \
-  -f docker-compose.yml -f docker-compose.aws.yml config --quiet
 docker compose --env-file .env.aws \
   -f docker-compose.yml -f docker-compose.aws.yml up -d --build
 docker compose --env-file .env.aws \
   -f docker-compose.yml -f docker-compose.aws.yml ps
 ```
 
-Once No-IP DNS resolves to the EC2 public IPv4 address and ports `80`/`443` are
-reachable, Caddy will request an HTTPS certificate. Test
-`https://loanconnect.viewdns.net/health/ready` and
-`https://loanconnect.viewdns.net/us`. Certificate issuance needs correct public
-DNS and inbound access to ports 80 and 443. View logs with:
+Wait until the databases and application services report healthy. With public
+DNS resolving to the EC2 address and inbound ports `80`/`443` allowed, Caddy
+automatically obtains and renews an HTTPS certificate. Check the public
+deployment from your Mac:
+
+```sh
+curl -fsS https://loanconnect.viewdns.net/health/ready
+curl -fsSI https://loanconnect.viewdns.net/us
+```
+
+If HTTPS is not ready, inspect Caddy and gateway logs on the instance:
 
 ```sh
 docker compose --env-file .env.aws \

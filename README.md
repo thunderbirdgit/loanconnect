@@ -14,8 +14,10 @@ Use synthetic data only; do not enter real applicant information.
 
 ## Screenshots
 
-The four app-flow captures are from an earlier UI build; the live screenshot
-shows the current LoanConnect branding.
+The app-flow captures show the refreshed local Minikube UI. The form and
+confirmation use mocked synthetic preview data; no application was submitted.
+The AWS screenshot reflects the version currently deployed there and may differ
+until the refreshed UI is deployed to AWS.
 
 <details>
 <summary>Home, regional landing, loan form, and confirmation</summary>

@@ -9,9 +9,9 @@ const regions = {
     phoneExample: "98765 43210",
     image: "/assets/images/india-family.jpg",
     imageAlt: "Parents and child sharing a cheerful moment beside their car in India.",
-    headline: "A little help for a big next step.",
-    intro: "From a new beginning to a long-held plan, start with a loan request that feels clear and considered.",
-    detail: "Made for your next chapter",
+    headline: "A clearer start, in rupees.",
+    intro: "Share the amount and purpose of your request in Indian rupees, then review your details before submitting.",
+    detail: "Request in Indian rupees",
     color: "saffron",
   },
   us: {
@@ -24,9 +24,9 @@ const regions = {
     phoneExample: "555 123 4567",
     image: "/assets/images/us-family.jpg",
     imageAlt: "A father carrying his son as his family shares a sunny moment outdoors.",
-    headline: "Make room for what comes next.",
-    intro: "A new project, a fresh start, or something in between. Take a clear first step toward the plans that matter.",
-    detail: "A simpler place to begin",
+    headline: "A clearer start, in dollars.",
+    intro: "Tell us the amount and purpose of your request in US dollars. Review your details before submitting.",
+    detail: "Request in US dollars",
     color: "blue",
   },
   uk: {
@@ -39,9 +39,9 @@ const regions = {
     phoneExample: "7700 900123",
     image: "/assets/images/uk-family.jpg",
     imageAlt: "A family enjoying a view of Big Ben from the riverside in London.",
-    headline: "Your next chapter starts here.",
-    intro: "Whatever you're working towards, get your loan request off to a thoughtful, straightforward start.",
-    detail: "A clear step, at your pace",
+    headline: "A clearer start, in pounds.",
+    intro: "Share the amount and purpose of your request in pounds sterling, then review your details before submitting.",
+    detail: "Request in pounds sterling",
     color: "lilac",
   },
 };
@@ -126,11 +126,11 @@ function homeView() {
   return `
     <section class="home-hero">
       <div class="home-copy">
-        <p class="eyebrow"><span class="eyebrow-dot"></span> A better way to begin</p>
-        <h1>Big plans.<br><span>A clearer first step.</span></h1>
-        <p class="hero-description">Life moves forward one decision at a time. Make your next one with a loan request that feels simple, thoughtful, and made for you.</p>
-        <a class="button button-primary" href="#countries">Find your country <span aria-hidden="true">↓</span></a>
-        <div class="hero-footnote"><span class="check-mark">✓</span> A quick, secure way to get started</div>
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Loan requests · Three regions</p>
+        <h1>A clearer way to<br><span>start your request.</span></h1>
+        <p class="hero-description">Choose your country, share a few details, and review your request in your local currency before submitting.</p>
+        <a class="button button-primary" href="#countries">Choose your country <span aria-hidden="true">↓</span></a>
+        <p class="hero-footnote"><span class="demo-mark" aria-hidden="true">i</span> Demo only · Use synthetic details</p>
       </div>
       <div class="home-visual">
         <div class="hero-image-frame">
@@ -139,34 +139,42 @@ function homeView() {
               <img class="hero-photo hero-photo-${code}" src="${item.image}" alt="" aria-hidden="true">
             `).join("")}
           </div>
+          <div class="hero-image-caption"><span class="eyebrow-dot"></span> India <span>·</span> United States <span>·</span> United Kingdom</div>
         </div>
-        <div class="floating-note note-top"><span class="note-icon">✳</span><span>Made for real life<br><strong>and what's next</strong></span></div>
-        <div class="floating-note note-bottom">        <span class="mini-avatar">L</span><span>One clear step<br><strong>at your pace</strong></span></div>
-        <span class="visual-spark spark-one">✳</span><span class="visual-spark spark-two">✦</span>
       </div>
     </section>
     <section class="country-section" id="countries">
       <div class="section-heading">
-        <div><p class="eyebrow">Where are you applying?</p><h2>Choose your country.</h2></div>
-        <p>We'll tailor the experience to your region<br>and its local currency.</p>
+        <div><p class="eyebrow">Start with your region</p><h2>Choose your country.</h2></div>
+        <p>See request details and limits<br>in your local currency.</p>
       </div>
       <div class="country-grid">
         ${Object.entries(regions).map(([code, item]) => `
           <a class="country-card ${item.color}" href="/${code}">
-            <div class="country-card-copy">
-              <div class="country-card-top"><span class="country-code">${code.toUpperCase()}</span><span class="card-arrow" aria-hidden="true">↗</span></div>
-              <h3>${item.shortName}</h3>
-              <span class="country-currency">${item.currency} · Up to ${item.symbol}10,000</span>
+            <div class="country-card-visual">
+              <img class="country-card-image" src="${item.image}" alt="" loading="lazy" decoding="async">
+              <span class="country-code">${code.toUpperCase()}</span>
             </div>
-            <img class="country-card-image" src="${item.image}" alt="" loading="lazy" decoding="async">
+            <div class="country-card-copy">
+              <div class="country-card-heading"><h3>${item.shortName}</h3><span class="card-arrow" aria-hidden="true">↗</span></div>
+              <p class="country-currency">Request in ${item.currency}</p>
+              <div class="country-card-footer"><strong>Up to ${item.symbol}10,000</strong><span>Explore region</span></div>
+            </div>
           </a>
         `).join("")}
       </div>
     </section>
-    <section class="home-promise">
-      <span class="promise-mark">✳</span>
-      <p>Good things start with a little clarity.</p>
-      <span>Take your time. We're here when you're ready.</span>
+    <section class="process-section" aria-labelledby="process-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">A straightforward process</p><h2 id="process-title">Know what to expect.</h2></div>
+        <p>Review your request before<br>you submit it.</p>
+      </div>
+      <ol class="process-grid">
+        <li><span class="process-number">01</span><h3>Choose your region</h3><p>See the currency and request limit for your country.</p></li>
+        <li><span class="process-number">02</span><h3>Share the essentials</h3><p>Enter your contact details, amount, and request purpose.</p></li>
+        <li><span class="process-number">03</span><h3>Keep your confirmation</h3><p>Receive a summary and reference for your submitted request.</p></li>
+      </ol>
+      <div class="demo-disclosure"><strong>Important</strong><p>LoanConnect is a demonstration. Use synthetic information; submitting a request is not a loan offer or approval.</p></div>
     </section>`;
 }
 
@@ -175,7 +183,7 @@ function countryView() {
     <section class="country-hero ${region.color}">
       <div class="country-copy">
         <a href="/" class="back-link"><span aria-hidden="true">←</span> All countries</a>
-        <p class="eyebrow"><span class="eyebrow-dot"></span> A fresh start in ${region.shortName}</p>
+        <p class="eyebrow"><span class="eyebrow-dot"></span> ${region.currency} · ${region.shortName}</p>
         <h1>${region.headline}</h1>
         <p class="hero-description">${region.intro}</p>
         <a class="button button-primary" href="/${regionCode}/login">Get started <span aria-hidden="true">↗</span></a>
@@ -185,14 +193,13 @@ function countryView() {
         <div class="country-image-frame">
           <img src="${region.image}" alt="${region.imageAlt}" decoding="async">
         </div>
-        <div class="region-badge"><span>${region.currency}</span><strong>Made for you</strong><small>${region.shortName}</small></div>
-        <span class="visual-spark spark-one">✳</span><span class="visual-spark spark-two">✦</span>
+        <div class="region-badge"><span>LOCAL CURRENCY</span><strong>${region.currency}</strong><small>${region.shortName}</small></div>
       </div>
     </section>
     <section class="benefit-row">
-      <article><span class="benefit-number">01</span><div><h2>Start with the basics</h2><p>Share a few details about yourself and your plans.</p></div></article>
-      <article><span class="benefit-number">02</span><div><h2>You're in control</h2><p>Choose an amount up to ${region.symbol}10,000 ${region.currency}.</p></div></article>
-      <article><span class="benefit-number">03</span><div><h2>A clear confirmation</h2><p>Review your request details as soon as you submit.</p></div></article>
+      <article><span class="benefit-number">01</span><div><h2>Share the essentials</h2><p>Enter your contact details and request purpose.</p></div></article>
+      <article><span class="benefit-number">02</span><div><h2>Choose an amount</h2><p>Request up to ${region.symbol}10,000 ${region.currency}.</p></div></article>
+      <article><span class="benefit-number">03</span><div><h2>Keep your confirmation</h2><p>See a summary and reference after submitting.</p></div></article>
     </section>`;
 }
 
@@ -207,7 +214,7 @@ function authView() {
           <span class="aside-mark">✳</span>
           <p class="eyebrow">Your plans, your pace</p>
           <h1>A good next step begins with you.</h1>
-          <p>Sign in or create your account to start a loan request in ${region.shortName}.</p>
+          <p>Sign in or create a demo account to continue with a request in ${region.shortName}.</p>
         </div>
         <div class="aside-region"><span class="aside-region-code">${region.currency}</span><span>Local requests up to ${region.symbol}10,000</span></div>
       </div>
@@ -215,7 +222,7 @@ function authView() {
         <div class="form-heading">
           <p class="eyebrow">Welcome</p>
           <h2>Let's get you started.</h2>
-          <p>It only takes a moment to pick up where you left off.</p>
+          <p>Use a demo account or create one to continue.</p>
         </div>
         <div class="form-tabs" role="tablist" aria-label="Account action">
           <button type="button" class="form-tab active" id="signin-tab" role="tab" aria-selected="true">Sign in</button>
@@ -231,7 +238,7 @@ function authView() {
           <div class="form-error" id="auth-error" role="alert" hidden></div>
           <button class="button button-primary button-full" id="auth-submit" type="submit">Sign in <span aria-hidden="true">↗</span></button>
         </form>
-        <p class="secure-note"><span aria-hidden="true">⌑</span> Your password is securely hashed, never stored in plain text.</p>
+        <p class="secure-note"><span aria-hidden="true">ⓘ</span> Demo only · Use synthetic contact details.</p>
       </div>
     </section>`;
 }
@@ -246,7 +253,7 @@ function applicationView(email) {
           <span class="aside-mark">✳</span>
           <p class="eyebrow">Your next chapter</p>
           <h1>Tell us a little about what you're planning.</h1>
-          <p>Just the essentials for a first step. You can review your request right after you submit it.</p>
+          <p>Enter the details for your request, then review your confirmation after submitting.</p>
         </div>
         <div class="aside-region"><span class="aside-region-code">${region.currency}</span><span>Up to ${region.symbol}10,000 ${region.currency}</span></div>
       </div>
@@ -287,7 +294,7 @@ function applicationView(email) {
           <label class="consent-label"><input type="checkbox" name="consent" required><span>I confirm these details are accurate and agree to submit this request.</span></label>
           <div class="form-error" id="loan-error" role="alert" hidden></div>
           <button class="button button-primary button-full" id="loan-submit" type="submit">Send my request <span aria-hidden="true">↗</span></button>
-          <p class="form-disclaimer">Submitting a request is not a loan offer or approval.</p>
+          <p class="form-disclaimer">Demo only—use synthetic details. A submission is not a loan offer or approval.</p>
         </form>
       </div>
     </section>`;
@@ -299,14 +306,14 @@ function showSuccess(application) {
     <section class="success-layout">
       <div class="success-mark" aria-hidden="true">✓</div>
       <p class="eyebrow"><span class="eyebrow-dot"></span> Request received</p>
-      <h1>That's a great first step.</h1>
-      <p class="success-copy">Your request has been submitted. Here's a quick summary for your records.</p>
+      <h1>Request received.</h1>
+      <p class="success-copy">Your demo request was submitted. Keep this summary and reference for your records.</p>
       <div class="success-card">
         <div><span>Requested amount</span><strong>${amount}</strong></div>
         <div><span>Country</span><strong>${region.shortName}</strong></div>
         <div><span>Reference</span><strong class="reference-id">${escapeText(application.id)}</strong></div>
       </div>
-      <p class="success-disclaimer">This confirms we received your request. It is not a loan offer or approval.</p>
+      <p class="success-disclaimer">No lending decision has been made. This confirmation is not a loan offer or approval.</p>
       <a class="button button-primary" href="/${regionCode}">Back to ${region.shortName} <span aria-hidden="true">↗</span></a>
     </section>`;
   app.focus();
